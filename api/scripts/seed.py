@@ -57,6 +57,54 @@ ACCOUNTS = [
     {"account_id": "ACCT-004", "account_name": "Market Maker Alpha","account_type": "market-maker","clearing_firm": "Citadel Securities"},
 ]
 
+AUTO_ACTION_RULES = [
+    {
+        "name": "Auto-book AAPL buys",
+        "description": "Automatically book any buy-side AAPL options trade up to 50 contracts.",
+        "expression": 'underlying == "AAPL" and side == "Buy" and quantity <= 50',
+        "action": "book",
+        "rejection_reason": None,
+        "is_active": True,
+        "priority": 10,
+    },
+    {
+        "name": "Auto-book small SPY buys",
+        "description": "Automatically book small SPY call buy trades (≤20 contracts).",
+        "expression": 'underlying == "SPY" and side == "Buy" and option_type == "C" and quantity <= 20',
+        "action": "book",
+        "rejection_reason": None,
+        "is_active": True,
+        "priority": 20,
+    },
+    {
+        "name": "Reject large TSLA trades",
+        "description": "Reject any TSLA options trade exceeding 20 contracts — requires manual review.",
+        "expression": 'underlying == "TSLA" and quantity > 20',
+        "action": "reject",
+        "rejection_reason": "TSLA position size exceeds auto-booking limit — manual review required.",
+        "is_active": True,
+        "priority": 5,
+    },
+    {
+        "name": "Auto-book prop desk buys",
+        "description": "Automatically book all buy trades originating from the proprietary desk account.",
+        "expression": 'side == "Buy" and account_ref == "ACCT-003"',
+        "action": "book",
+        "rejection_reason": None,
+        "is_active": True,
+        "priority": 30,
+    },
+    {
+        "name": "Reject MSFT puts (inactive)",
+        "description": "Placeholder rule — reject all MSFT put buys. Currently disabled.",
+        "expression": 'underlying == "MSFT" and option_type == "P" and side == "Buy"',
+        "action": "reject",
+        "rejection_reason": "MSFT put buying restricted pending risk review.",
+        "is_active": False,
+        "priority": 50,
+    },
+]
+
 
 def _make_fixml(
     rpt_id: str,
@@ -174,6 +222,34 @@ def seed_db(session: Session) -> dict:
             )
     session.commit()
     print(f"[seed] Accounts: {len(ACCOUNTS)} upserted")
+
+    # ── Auto-action rules ─────────────────────────────────────────────────────
+    rules_upserted = 0
+    for rule in AUTO_ACTION_RULES:
+        row = session.execute(
+            text("SELECT id FROM auto_action_rules WHERE name = :name"), {"name": rule["name"]}
+        ).fetchone()
+        if not row:
+            session.execute(
+                text(
+                    "INSERT INTO auto_action_rules "
+                    "(id, name, description, expression, action, rejection_reason, is_active, priority) "
+                    "VALUES (:id, :name, :description, :expression, :action, :rejection_reason, :is_active, :priority)"
+                ),
+                {
+                    "id": uuid.uuid4(),
+                    "name": rule["name"],
+                    "description": rule["description"],
+                    "expression": rule["expression"],
+                    "action": rule["action"],
+                    "rejection_reason": rule["rejection_reason"],
+                    "is_active": rule["is_active"],
+                    "priority": rule["priority"],
+                },
+            )
+            rules_upserted += 1
+    session.commit()
+    print(f"[seed] Auto-action rules: {rules_upserted} inserted ({len(AUTO_ACTION_RULES) - rules_upserted} already existed)")
 
     return {"exchange_ids": exchange_ids, "option_series": OPTION_SERIES}
 

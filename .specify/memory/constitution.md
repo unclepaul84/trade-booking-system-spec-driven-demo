@@ -1,13 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: (none) → 1.0.0 (initial ratification)
-Added sections: Core Principles (I–V), Technology Stack, Development Workflow, Governance
-Removed sections: N/A (initial version)
+Version change: 1.0.0 → 1.1.0 (new principle added)
+Added sections: Principle VI — React-Admin UI Design Conformance
+Removed sections: N/A
+Modified principles: None
 Templates requiring updates:
-  ✅ plan-template.md — Technical Context block is generic; aligns with stack; no changes required
-  ✅ spec-template.md — Generic placeholder-based; no stack-specific references; no changes required
-  ✅ tasks-template.md — Path conventions cover backend/frontend split; aligns with Python+React structure; no changes required
+  ✅ plan-template.md — No changes required; UI tasks now implicitly governed by P.VI
+  ✅ spec-template.md — No changes required; acceptance criteria should reference P.VI
+  ✅ tasks-template.md — No changes required; UI task category covers React-Admin conformance
 Follow-up TODOs: None
 -->
 
@@ -75,6 +76,25 @@ This is a demonstration system. YAGNI (You Aren't Gonna Need It) applies strictl
 - A working demo with obvious code is worth more than an elegant system that is hard to follow.
 - Performance optimizations are out of scope; correctness and clarity take precedence.
 
+### VI. React-Admin UI Design Conformance
+
+All frontend UI MUST follow React-Admin design patterns and the underlying Material UI (MUI)
+component library. This ensures visual consistency and avoids maintaining a parallel design system.
+
+- All new pages and components MUST use React-Admin primitives (`List`, `Datagrid`, `Show`,
+  `Edit`, `Create`, `TopToolbar`, `Button`, etc.) where a matching primitive exists.
+- When React-Admin primitives are insufficient, use MUI components (`Box`, `Paper`, `Table`,
+  `Chip`, `Dialog`, `TextField`, `Select`, `Switch`, `IconButton`, `Tooltip`, etc.) directly.
+- Icons MUST come from `@mui/icons-material`. Emoji or custom SVG icons are PROHIBITED in
+  toolbar buttons, menu items, and action controls.
+- Inline `style={{}}` props and custom CSS are PROHIBITED when an equivalent MUI `sx` prop,
+  MUI component, or React-Admin styling hook achieves the same result.
+- Navigation items added to the application shell (AppBar, sidebar menu, settings dropdown)
+  MUST use React-Admin or MUI layout components (`Menu.Item`, `AppBar`, MUI `Menu`/`MenuItem`).
+- Custom styling using raw HTML elements (`<button>`, `<table>`, `<div>` for layout) is
+  PROHIBITED in new UI code. Existing violations MUST be migrated before the affected
+  feature spec is considered complete.
+
 ## Technology Stack
 
 This stack is fixed for the lifetime of this demo. Amendments require a Major version bump.
@@ -131,4 +151,4 @@ a constitution amendment.
 - All implementation PRs MUST include a one-line "Constitution Check" comment confirming
   no principles are violated.
 
-**Version**: 1.0.0 | **Ratified**: 2026-05-04 | **Last Amended**: 2026-05-04
+**Version**: 1.1.0 | **Ratified**: 2026-05-04 | **Last Amended**: 2026-05-05

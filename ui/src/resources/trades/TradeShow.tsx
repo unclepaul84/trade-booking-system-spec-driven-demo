@@ -101,6 +101,107 @@ const RawMessageLink: React.FC = () => {
   );
 };
 
+// ── Auto-Action History ────────────────────────────────────────────────────────
+
+interface AuditEntry {
+  id: string;
+  rule_name: string;
+  action_taken: string;
+  rejection_reason: string | null;
+  fired_at: string;
+}
+
+const AutoActionHistory: React.FC = () => {
+  const record = useRecordContext();
+  const [entries, setEntries] = React.useState<AuditEntry[] | null>(null);
+  const [expanded, setExpanded] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!record?.id || !expanded) return;
+    fetch(`${apiBase}/auto-action-rules/audit-log?trade_id=${record.id}&limit=20`)
+      .then((r) => r.json())
+      .then((data) => setEntries(Array.isArray(data) ? data : []))
+      .catch(() => setEntries([]));
+  }, [record?.id, expanded]);
+
+  if (!record) return null;
+
+  const ACTION_COLOR = (action: string) =>
+    action === 'book' ? '#16a34a' : action === 'reject' ? '#dc2626' : '#6b7280';
+
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button
+        onClick={() => setExpanded((e) => !e)}
+        style={{
+          padding: '6px 14px',
+          background: '#f9fafb',
+          border: '1px solid #e5e7eb',
+          borderRadius: 4,
+          cursor: 'pointer',
+          fontWeight: 600,
+          fontSize: '0.85rem',
+          color: '#374151',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        ⚡ Auto-Action History {expanded ? '▲' : '▼'}
+      </button>
+
+      {expanded && (
+        <div style={{ marginTop: 8, border: '1px solid #e5e7eb', borderRadius: 6, overflow: 'hidden' }}>
+          {entries === null && (
+            <p style={{ padding: '12px 16px', color: '#6b7280', margin: 0 }}>Loading…</p>
+          )}
+          {entries !== null && entries.length === 0 && (
+            <p style={{ padding: '12px 16px', color: '#9ca3af', margin: 0, fontStyle: 'italic' }}>
+              No auto-action history for this trade.
+            </p>
+          )}
+          {entries !== null && entries.length > 0 && (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+              <thead>
+                <tr style={{ background: '#f9fafb', borderBottom: '1px solid #e5e7eb' }}>
+                  <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontWeight: 600 }}>Time</th>
+                  <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontWeight: 600 }}>Rule</th>
+                  <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontWeight: 600 }}>Action</th>
+                  <th style={{ padding: '8px 12px', textAlign: 'left', color: '#6b7280', fontWeight: 600 }}>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((e) => (
+                  <tr key={e.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                    <td style={{ padding: '8px 12px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+                      {new Date(e.fired_at).toLocaleString()}
+                    </td>
+                    <td style={{ padding: '8px 12px', fontWeight: 500 }}>{e.rule_name}</td>
+                    <td style={{ padding: '8px 12px' }}>
+                      <span
+                        style={{
+                          color: ACTION_COLOR(e.action_taken),
+                          fontWeight: 600,
+                          textTransform: 'capitalize',
+                        }}
+                      >
+                        {e.action_taken}
+                      </span>
+                    </td>
+                    <td style={{ padding: '8px 12px', color: '#6b7280' }}>
+                      {e.rejection_reason ?? '–'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const TradeShow: React.FC = () => (
   <Show>
     <SimpleShowLayout>
@@ -128,6 +229,7 @@ export const TradeShow: React.FC = () => (
       <DuplicateLink />
       <RawMessageLink />
       <ValidationErrors />
+      <AutoActionHistory />
     </SimpleShowLayout>
   </Show>
 );

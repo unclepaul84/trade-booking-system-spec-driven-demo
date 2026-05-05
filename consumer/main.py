@@ -23,6 +23,7 @@ from models.raw_message import RawMessage
 from models.trade import Trade
 from parser import ParseError, parse_fixml
 from validation import validate_trade
+from auto_action import maybe_auto_action_sync
 
 logging.basicConfig(
     level=logging.INFO,
@@ -174,12 +175,20 @@ def process_message(msg: Message) -> None:
         )
         session.add(trade)
         session.commit()
+        session.refresh(trade)  # reload expired attributes before auto-action
         logger.info(
             "Trade stored: report_id=%s status=%s offset=%s",
             report_id,
             status,
             msg.offset(),
         )
+
+        # 6. Trigger auto-action evaluation for PENDING_BOOKING trades
+        if status == "PENDING_BOOKING":
+            try:
+                maybe_auto_action_sync(trade, session)
+            except Exception:
+                logger.exception("Auto-action sync failed for trade %s", trade.id)
 
 
 def _heartbeat_loop(stop_event: threading.Event) -> None:

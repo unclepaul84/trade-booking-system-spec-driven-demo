@@ -80,6 +80,12 @@ async def revalidate_trade(trade_id: UUID, db: AsyncSession) -> Trade:
     errors = await _run_validation_sync(trade_fields, db)
     obj.validation_errors = errors if errors else None
     obj.status = "PENDING_BOOKING" if not errors else "VALIDATION_FAILED"
+
+    # Trigger auto-action evaluation when trade becomes PENDING_BOOKING
+    if obj.status == "PENDING_BOOKING":
+        from services.auto_action_service import maybe_auto_action
+        await maybe_auto_action(obj, db)
+
     await db.commit()
     await db.refresh(obj)
     return obj

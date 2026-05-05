@@ -14,6 +14,7 @@ import {
   TopToolbar,
   Button,
 } from 'react-admin';
+import SendIcon from '@mui/icons-material/Send';
 import { useNavigate } from 'react-router-dom';
 import { usePolling } from '../../hooks/usePolling';
 
@@ -63,7 +64,7 @@ const TradeListActions: React.FC = () => {
         label="Simulate FIXML"
         onClick={() => navigate('/simulate-fixml')}
       >
-        <span style={{ fontSize: '1rem' }}>📨</span>
+        <SendIcon />
       </Button>
     </TopToolbar>
   );

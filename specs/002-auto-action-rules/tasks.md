@@ -13,8 +13,8 @@
 
 **Purpose**: Add new dependencies required by the rules engine to existing service manifests
 
-- [ ] T001 Add `simpleeval>=1.0.0` and `defusedxml>=0.7.1` to `api/requirements.txt`
-- [ ] T002 Add `@monaco-editor/react@^4.6.0` to `ui/package.json` and rebuild `ui/node_modules`
+- [X] T001 Add `simpleeval>=1.0.0` and `defusedxml>=0.7.1` to `api/requirements.txt`
+- [X] T002 Add `@monaco-editor/react@^4.6.0` to `ui/package.json` and rebuild `ui/node_modules`
 
 ---
 
@@ -24,15 +24,15 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T003 Create Alembic migration for `auto_action_rules` table (id, name UNIQUE, description, expression, action CHECK, rejection_reason, is_active, priority, created_at, updated_at; index on `is_active, priority, created_at`) in `api/alembic/versions/009_create_auto_action_rules.py`
-- [ ] T004 Create Alembic migration for `auto_action_audit_log` table (id, rule_id FK SET NULL, rule_name snapshot, trade_id FK, action_taken, evaluated_context JSONB, rejection_reason, fired_at; indexes on trade_id and rule_id) in `api/alembic/versions/010_create_auto_action_audit_log.py`
-- [ ] T005 [P] Create SQLAlchemy ORM models `AutoActionRule` and `AutoActionAuditLog` in `api/models/auto_action_rule.py`; register in `api/models/__init__.py`
-- [ ] T006 [P] Create Pydantic schemas `AutoActionRuleCreate`, `AutoActionRuleUpdate`, `AutoActionRuleRead`, `ExpressionValidateRequest`, `ExpressionValidateResponse`, `WhatIfTradesResponse`, `WhatIfFIXMLResponse`, `AuditLogEntryRead` in `api/schemas/auto_action_rule.py`
-- [ ] T007 Implement `ALLOWED_NAMES` constant, `validate_expression(expression: str) -> list[str]`, and `evaluate_rule(expression: str, context: dict) -> bool` in `api/services/auto_action_service.py` using `simpleeval.EvalWithCompoundTypes`; AST-walk to reject non-whitelisted names
-- [ ] T008 [P] Implement `build_trade_context(trade: Trade) -> dict` in `api/services/auto_action_service.py` deriving all 11 context fields (side, quantity, price, exchange_mic, account_ref, occ_symbol, underlying, option_type, strike, expiration, trade_date); handle None occ_symbol gracefully
-- [ ] T009 [P] Implement `build_context_from_fixml(fixml_xml: str) -> dict` in `api/services/auto_action_service.py` using `defusedxml.ElementTree`; reuse existing parser field-mapping logic; raise descriptive error on malformed XML
-- [ ] T010 Implement CRUD router with `GET /api/auto-action-rules`, `POST /api/auto-action-rules` (validate expression + unique name check), `GET /api/auto-action-rules/{id}`, `PUT /api/auto-action-rules/{id}` (re-validate expression + unique name check), `DELETE /api/auto-action-rules/{id}` (204) in `api/routers/auto_action_rules.py`
-- [ ] T011 Register `auto_action_rules` router on prefix `/api` in `api/main.py`
+- [X] T003 Create Alembic migration for `auto_action_rules` table (id, name UNIQUE, description, expression, action CHECK, rejection_reason, is_active, priority, created_at, updated_at; index on `is_active, priority, created_at`) in `api/alembic/versions/009_create_auto_action_rules.py`
+- [X] T004 Create Alembic migration for `auto_action_audit_log` table (id, rule_id FK SET NULL, rule_name snapshot, trade_id FK, action_taken, evaluated_context JSONB, rejection_reason, fired_at; indexes on trade_id and rule_id) in `api/alembic/versions/010_create_auto_action_audit_log.py`
+- [X] T005 [P] Create SQLAlchemy ORM models `AutoActionRule` and `AutoActionAuditLog` in `api/models/auto_action_rule.py`; register in `api/models/__init__.py`
+- [X] T006 [P] Create Pydantic schemas `AutoActionRuleCreate`, `AutoActionRuleUpdate`, `AutoActionRuleRead`, `ExpressionValidateRequest`, `ExpressionValidateResponse`, `WhatIfTradesResponse`, `WhatIfFIXMLResponse`, `AuditLogEntryRead` in `api/schemas/auto_action_rule.py`
+- [X] T007 Implement `ALLOWED_NAMES` constant, `validate_expression(expression: str) -> list[str]`, and `evaluate_rule(expression: str, context: dict) -> bool` in `api/services/auto_action_service.py` using `simpleeval.EvalWithCompoundTypes`; AST-walk to reject non-whitelisted names
+- [X] T008 [P] Implement `build_trade_context(trade: Trade) -> dict` in `api/services/auto_action_service.py` deriving all 11 context fields (side, quantity, price, exchange_mic, account_ref, occ_symbol, underlying, option_type, strike, expiration, trade_date); handle None occ_symbol gracefully
+- [X] T009 [P] Implement `build_context_from_fixml(fixml_xml: str) -> dict` in `api/services/auto_action_service.py` using `defusedxml.ElementTree`; reuse existing parser field-mapping logic; raise descriptive error on malformed XML
+- [X] T010 Implement CRUD router with `GET /api/auto-action-rules`, `POST /api/auto-action-rules` (validate expression + unique name check), `GET /api/auto-action-rules/{id}`, `PUT /api/auto-action-rules/{id}` (re-validate expression + unique name check), `DELETE /api/auto-action-rules/{id}` (204) in `api/routers/auto_action_rules.py`
+- [X] T011 Register `auto_action_rules` router on prefix `/api` in `api/main.py`
 
 **Checkpoint**: Migrations run, ORM models importable, CRUD endpoints return correct responses, service functions importable — user story implementation can now begin
 
@@ -46,12 +46,12 @@
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Implement `POST /api/auto-action-rules/validate` endpoint (body: `{expression}`, response: `{valid, errors[]}`) in `api/routers/auto_action_rules.py`
-- [ ] T013 [US1] Create `AutoActionRuleEditor.tsx` page scaffold with React-Admin `Create`/`Edit` form containing: name TextInput, description TextInput, action SelectInput (`book`/`reject`), conditional rejection_reason TextInput (required+maxLength 500 when action=reject), priority NumberInput, is_active BooleanInput in `ui/src/pages/AutoActionRuleEditor.tsx`
-- [ ] T014 [P] [US1] Replace the expression field with a controlled `@monaco-editor/react` `Editor` component (`defaultLanguage="python"`, height 200px, `value`/`onChange` synced to React-Admin form state) in `ui/src/pages/AutoActionRuleEditor.tsx`
-- [ ] T015 [US1] Add "Validate" button below the Monaco editor that calls `POST /api/auto-action-rules/validate`, shows a green success chip on valid, or renders an inline list of error strings in red on invalid in `ui/src/pages/AutoActionRuleEditor.tsx`
-- [ ] T016 [P] [US1] Add a collapsible field-reference sidebar panel listing all 11 evaluation context variables with their types and example values (side: str, quantity: int, price: float, exchange_mic: str, account_ref: str, occ_symbol: str, underlying: str, option_type: str, strike: float, expiration: date, trade_date: date) in `ui/src/pages/AutoActionRuleEditor.tsx`
-- [ ] T017 [US1] Write unit tests for `validate_expression()` covering: valid expression, unknown variable with did-you-mean suggestion, syntax error with position, empty string, expression exceeding allowed variable set in `api/tests/test_auto_action_service.py`
+- [X] T012 [P] [US1] Implement `POST /api/auto-action-rules/validate` endpoint (body: `{expression}`, response: `{valid, errors[]}`) in `api/routers/auto_action_rules.py`
+- [X] T013 [US1] Create `AutoActionRuleEditor.tsx` page scaffold with React-Admin `Create`/`Edit` form containing: name TextInput, description TextInput, action SelectInput (`book`/`reject`), conditional rejection_reason TextInput (required+maxLength 500 when action=reject), priority NumberInput, is_active BooleanInput in `ui/src/pages/AutoActionRuleEditor.tsx`
+- [X] T014 [P] [US1] Replace the expression field with a controlled `@monaco-editor/react` `Editor` component (`defaultLanguage="python"`, height 200px, `value`/`onChange` synced to React-Admin form state) in `ui/src/pages/AutoActionRuleEditor.tsx`
+- [X] T015 [US1] Add "Validate" button below the Monaco editor that calls `POST /api/auto-action-rules/validate`, shows a green success chip on valid, or renders an inline list of error strings in red on invalid in `ui/src/pages/AutoActionRuleEditor.tsx`
+- [X] T016 [P] [US1] Add a collapsible field-reference sidebar panel listing all 11 evaluation context variables with their types and example values (side: str, quantity: int, price: float, exchange_mic: str, account_ref: str, occ_symbol: str, underlying: str, option_type: str, strike: float, expiration: date, trade_date: date) in `ui/src/pages/AutoActionRuleEditor.tsx`
+- [X] T017 [US1] Write unit tests for `validate_expression()` covering: valid expression, unknown variable with did-you-mean suggestion, syntax error with position, empty string, expression exceeding allowed variable set in `api/tests/test_auto_action_service.py`
 
 **Checkpoint**: User can create a rule with Monaco editor, get inline validation feedback, and see the saved rule in the list. US1 is fully testable independently.
 
@@ -65,10 +65,10 @@
 
 ### Implementation for User Story 5
 
-- [ ] T018 [P] [US5] Create `AutoActionRules.tsx` list page using React-Admin `List`+`Datagrid` showing: name, action with color chip (blue=Book, red=Reject), is_active toggle field, priority NumberField, created_at DateField; add Edit and Delete row actions in `ui/src/pages/AutoActionRules.tsx`
-- [ ] T019 [US5] Add quick-toggle for `is_active` in the rules list (BooleanField with `onClick` calling `PUT /api/auto-action-rules/{id}` with `{is_active: !current}`) without navigating to the editor in `ui/src/pages/AutoActionRules.tsx`
-- [ ] T020 [P] [US5] Add Delete confirmation dialog using React-Admin `DeleteWithConfirmButton` in `ui/src/pages/AutoActionRules.tsx`
-- [ ] T021 [US5] Wire priority as an editable `NumberInput` in `AutoActionRuleEditor.tsx` (already scaffolded in T013); verify that saving a lower priority number causes the rule to sort earlier in the list in `ui/src/pages/AutoActionRuleEditor.tsx`
+- [X] T018 [P] [US5] Create `AutoActionRules.tsx` list page using React-Admin `List`+`Datagrid` showing: name, action with color chip (blue=Book, red=Reject), is_active toggle field, priority NumberField, created_at DateField; add Edit and Delete row actions in `ui/src/pages/AutoActionRules.tsx`
+- [X] T019 [US5] Add quick-toggle for `is_active` in the rules list (BooleanField with `onClick` calling `PUT /api/auto-action-rules/{id}` with `{is_active: !current}`) without navigating to the editor in `ui/src/pages/AutoActionRules.tsx`
+- [X] T020 [P] [US5] Add Delete confirmation dialog using React-Admin `DeleteWithConfirmButton` in `ui/src/pages/AutoActionRules.tsx`
+- [X] T021 [US5] Wire priority as an editable `NumberInput` in `AutoActionRuleEditor.tsx` (already scaffolded in T013); verify that saving a lower priority number causes the rule to sort earlier in the list in `ui/src/pages/AutoActionRuleEditor.tsx`
 
 **Checkpoint**: Full rule lifecycle works — create, view list with badges, toggle active, edit priority, delete. US1 and US5 both independently testable.
 
@@ -82,10 +82,10 @@
 
 ### Implementation for User Story 2
 
-- [ ] T022 [P] [US2] Implement `POST /api/auto-action-rules/{id}/what-if/trades` endpoint: fetch up to `limit` (default 50, max 200) most-recent PENDING_BOOKING trades, evaluate expression against each using `evaluate_rule`, return `WhatIfTradesResponse` (rule_id, rule_name, action, total_evaluated, matched, results[]) — no DB writes in `api/routers/auto_action_rules.py`
-- [ ] T023 [US2] Create `WhatIfPanel.tsx` component with two-tab layout (`MUI Tabs` or React-Admin `TabbedShowLayout`): "Existing Trades" tab and "FIXML Message" tab; accept `ruleId` prop in `ui/src/components/WhatIfPanel.tsx`
-- [ ] T024 [US2] Implement Existing Trades tab: "Run What-If" button that calls `POST /api/auto-action-rules/{ruleId}/what-if/trades`; render results in a table with columns: trade_id (truncated UUID), matched (green ✓ / grey –), side, quantity, underlying, option_type, strike; show matched count summary in `ui/src/components/WhatIfPanel.tsx`
-- [ ] T025 [US2] Integrate `WhatIfPanel` below the expression editor in `AutoActionRuleEditor.tsx` (render only when editing an existing rule, i.e., `ruleId` is available) in `ui/src/pages/AutoActionRuleEditor.tsx`
+- [X] T022 [P] [US2] Implement `POST /api/auto-action-rules/{id}/what-if/trades` endpoint: fetch up to `limit` (default 50, max 200) most-recent PENDING_BOOKING trades, evaluate expression against each using `evaluate_rule`, return `WhatIfTradesResponse` (rule_id, rule_name, action, total_evaluated, matched, results[]) — no DB writes in `api/routers/auto_action_rules.py`
+- [X] T023 [US2] Create `WhatIfPanel.tsx` component with two-tab layout (`MUI Tabs` or React-Admin `TabbedShowLayout`): "Existing Trades" tab and "FIXML Message" tab; accept `ruleId` prop in `ui/src/components/WhatIfPanel.tsx`
+- [X] T024 [US2] Implement Existing Trades tab: "Run What-If" button that calls `POST /api/auto-action-rules/{ruleId}/what-if/trades`; render results in a table with columns: trade_id (truncated UUID), matched (green ✓ / grey –), side, quantity, underlying, option_type, strike; show matched count summary in `ui/src/components/WhatIfPanel.tsx`
+- [X] T025 [US2] Integrate `WhatIfPanel` below the expression editor in `AutoActionRuleEditor.tsx` (render only when editing an existing rule, i.e., `ruleId` is available) in `ui/src/pages/AutoActionRuleEditor.tsx`
 
 **Checkpoint**: What-if against existing trades works end-to-end. US2 independently testable without US3 or US4.
 
@@ -99,9 +99,9 @@
 
 ### Implementation for User Story 3
 
-- [ ] T026 [P] [US3] Implement `POST /api/auto-action-rules/{id}/what-if/fixml` endpoint: parse body `{fixml_xml}` with `build_context_from_fixml()`, evaluate expression, return `WhatIfFIXMLResponse` (rule_id, rule_name, action, matched, context); return 400 on parse error in `api/routers/auto_action_rules.py`
-- [ ] T027 [US3] Implement FIXML Message tab in `WhatIfPanel.tsx`: multi-line textarea for FIXML input, "Run What-If" button calling `POST /api/auto-action-rules/{ruleId}/what-if/fixml`, display parsed context as a key-value table and matched result chip, show parse error inline on 400 response in `ui/src/components/WhatIfPanel.tsx`
-- [ ] T028 [US3] Write unit tests for `build_context_from_fixml()` covering: valid two-sided FIXML (all fields extracted), malformed XML (ParseError raised), FIXML missing optional fields (None defaults set) in `api/tests/test_auto_action_fixml.py`
+- [X] T026 [P] [US3] Implement `POST /api/auto-action-rules/{id}/what-if/fixml` endpoint: parse body `{fixml_xml}` with `build_context_from_fixml()`, evaluate expression, return `WhatIfFIXMLResponse` (rule_id, rule_name, action, matched, context); return 400 on parse error in `api/routers/auto_action_rules.py`
+- [X] T027 [US3] Implement FIXML Message tab in `WhatIfPanel.tsx`: multi-line textarea for FIXML input, "Run What-If" button calling `POST /api/auto-action-rules/{ruleId}/what-if/fixml`, display parsed context as a key-value table and matched result chip, show parse error inline on 400 response in `ui/src/components/WhatIfPanel.tsx`
+- [X] T028 [US3] Write unit tests for `build_context_from_fixml()` covering: valid two-sided FIXML (all fields extracted), malformed XML (ParseError raised), FIXML missing optional fields (None defaults set) in `api/tests/test_auto_action_fixml.py`
 
 **Checkpoint**: Both what-if modes (trades + FIXML) work. US2 and US3 independently testable.
 
@@ -115,11 +115,11 @@
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Implement `write_audit_log(rule, trade_id, action_taken, context, db)` helper in `api/services/auto_action_service.py` that inserts one `AutoActionAuditLog` row with rule_id, rule_name snapshot, trade_id, action_taken, evaluated_context JSONB, rejection_reason snapshot, fired_at
-- [ ] T030 [US4] Implement `maybe_auto_action(trade: Trade, db: AsyncSession) -> None` in `api/services/auto_action_service.py`: query active rules ordered by `(priority ASC, created_at ASC)`, build context, iterate with `asyncio.wait_for(2s)` timeout, call `book_trade`/`reject_trade` on first match, call `write_audit_log`, silently continue on per-rule exceptions; log timeout to logger.warning
-- [ ] T031 [P] [US4] Implement `GET /api/auto-action-rules/audit-log` endpoint with optional `trade_id` and `rule_id` query filters, `limit` (default 100, max 500), ordered by `fired_at DESC`, returning `list[AuditLogEntryRead]` in `api/routers/auto_action_rules.py`
-- [ ] T032 [US4] Call `await maybe_auto_action(trade, db)` in `api/services/trade_service.py` inside `revalidate_trade()` immediately after `obj.status` is set to `"PENDING_BOOKING"` (before commit)
-- [ ] T033 [US4] Implement synchronous `maybe_auto_action_sync(trade_id, session)` wrapper in `api/services/auto_action_service.py` (calls evaluate+act using the sync SQLAlchemy session); call it from `consumer/main.py` in `process_message()` after the trade is committed with `status == "PENDING_BOOKING"`
+- [X] T029 [US4] Implement `write_audit_log(rule, trade_id, action_taken, context, db)` helper in `api/services/auto_action_service.py` that inserts one `AutoActionAuditLog` row with rule_id, rule_name snapshot, trade_id, action_taken, evaluated_context JSONB, rejection_reason snapshot, fired_at
+- [X] T030 [US4] Implement `maybe_auto_action(trade: Trade, db: AsyncSession) -> None` in `api/services/auto_action_service.py`: query active rules ordered by `(priority ASC, created_at ASC)`, build context, iterate with `asyncio.wait_for(2s)` timeout, call `book_trade`/`reject_trade` on first match, call `write_audit_log`, silently continue on per-rule exceptions; log timeout to logger.warning
+- [X] T031 [P] [US4] Implement `GET /api/auto-action-rules/audit-log` endpoint with optional `trade_id` and `rule_id` query filters, `limit` (default 100, max 500), ordered by `fired_at DESC`, returning `list[AuditLogEntryRead]` in `api/routers/auto_action_rules.py`
+- [X] T032 [US4] Call `await maybe_auto_action(trade, db)` in `api/services/trade_service.py` inside `revalidate_trade()` immediately after `obj.status` is set to `"PENDING_BOOKING"` (before commit)
+- [X] T033 [US4] Implement synchronous `maybe_auto_action_sync(trade_id, session)` wrapper in `api/services/auto_action_service.py` (calls evaluate+act using the sync SQLAlchemy session); call it from `consumer/main.py` in `process_message()` after the trade is committed with `status == "PENDING_BOOKING"`
 
 **Checkpoint**: Incoming trades are auto-booked or auto-rejected by matching rules. Audit log entries are written. Timeout and error handling work. US4 independently testable.
 
@@ -129,9 +129,9 @@
 
 **Purpose**: UI navigation, trade detail audit entries, and end-to-end smoke test
 
-- [ ] T034 [P] Add `AutoActionRules` list resource to `ui/src/App.tsx`: register route `/auto-action-rules` pointing to `AutoActionRules` and `AutoActionRuleEditor`; add "Auto-Action Rules" item to the sidebar menu with a relevant icon (e.g., `RuleIcon`) in `ui/src/App.tsx`
-- [ ] T035 [P] Add an "Auto-Action History" expandable section to the trade detail page (`TradeShow.tsx`) that calls `GET /api/auto-action-rules/audit-log?trade_id={id}` and renders a compact list of audit entries (fired_at, rule_name, action taken) for that trade in `ui/src/resources/trades/TradeShow.tsx`
-- [ ] T036 Rebuild Docker images (`docker compose up --build -d`) and run end-to-end smoke test per `specs/002-auto-action-rules/quickstart.md`: create book rule, create reject rule, validate expressions, run what-if (trades + FIXML), produce matching FIXML message, verify auto-action fires and audit log entry written
+- [X] T034 [P] Add `AutoActionRules` list resource to `ui/src/App.tsx`: register route `/auto-action-rules` pointing to `AutoActionRules` and `AutoActionRuleEditor`; add "Auto-Action Rules" item to the sidebar menu with a relevant icon (e.g., `RuleIcon`) in `ui/src/App.tsx`
+- [X] T035 [P] Add an "Auto-Action History" expandable section to the trade detail page (`TradeShow.tsx`) that calls `GET /api/auto-action-rules/audit-log?trade_id={id}` and renders a compact list of audit entries (fired_at, rule_name, action taken) for that trade in `ui/src/resources/trades/TradeShow.tsx`
+- [X] T036 Rebuild Docker images (`docker compose up --build -d`) and run end-to-end smoke test per `specs/002-auto-action-rules/quickstart.md`: create book rule, create reject rule, validate expressions, run what-if (trades + FIXML), produce matching FIXML message, verify auto-action fires and audit log entry written
 
 ---
 

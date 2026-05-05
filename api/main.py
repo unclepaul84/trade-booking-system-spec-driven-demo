@@ -14,6 +14,7 @@ from routers import (
     trades,
     underlyings,
 )
+from routers.auto_action_rules import router as auto_action_rules_router
 
 app = FastAPI(title="Trade Booking System API", version="1.0.0")
 
@@ -34,3 +35,4 @@ app.include_router(trades.router)
 app.include_router(raw_messages.router)
 app.include_router(simulate.router)
 app.include_router(system.router)
+app.include_router(auto_action_rules_router)
