@@ -1,8 +1,8 @@
-# Auto-Book Rules Engine — PRD
+# Auto-Action Rules Engine — PRD
 
 ## Overview
 
-A rules engine for the trade booking API that allows operations users to define boolean conditions (using a code-like expression syntax) to automatically book trades that match configured criteria. Includes a UI for authoring, validating, and what-if testing rules.
+A rules engine for the trade booking API that allows operations users to define boolean conditions (using a code-like expression syntax) to automatically **book or reject** trades that match configured criteria. Each rule specifies both a match expression and the action to take (`book` or `reject`). Includes a UI for authoring, validating, and what-if testing rules.
 
 ---
 
@@ -28,20 +28,24 @@ option_type == "C" and strike > 200.0 and quantity >= 10
 
 ## Data Model
 
-New table `auto_book_rules`:
+New table `auto_action_rules`:
 
 ```python
-class AutoBookRule(Base):
-    __tablename__ = "auto_book_rules"
+class AutoActionRule(Base):
+    __tablename__ = "auto_action_rules"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(100), nullable=False)
     description = Column(Text, nullable=True)
     expression = Column(Text, nullable=False)   # the user's script
+    action = Column(String(10), nullable=False)  # "book" or "reject"
+    rejection_reason = Column(Text, nullable=True)  # required when action == "reject"
     is_active = Column(Boolean, nullable=False, default=True)
     priority = Column(Integer, nullable=False, default=0)  # lower = evaluated first
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 ```
+
+`action` must be one of `"book"` or `"reject"`. When `action == "reject"`, `rejection_reason` must be a non-empty string — it is recorded on the trade as the rejection reason.
 
 ---
 
@@ -65,7 +69,7 @@ The trade context exposed to rule expressions — derived from the `Trade` model
 
 ---
 
-## New API Service: `api/services/autobook_service.py`
+## New API Service: `api/services/auto_action_service.py`
 
 Key functions:
 
@@ -97,18 +101,18 @@ def build_context_from_fixml(fixml_xml: str) -> dict:
 
 ---
 
-## API Endpoints: `api/routers/auto_book_rules.py`
+## API Endpoints: `api/routers/auto_action_rules.py`
 
 ```
-GET    /auto-book-rules                         # list all rules
-POST   /auto-book-rules                         # create (validates expression)
-GET    /auto-book-rules/{id}                    # get one
-PUT    /auto-book-rules/{id}                    # update (re-validates expression)
-DELETE /auto-book-rules/{id}                    # delete
+GET    /auto-action-rules                          # list all rules
+POST   /auto-action-rules                          # create (validates expression; action required)
+GET    /auto-action-rules/{id}                     # get one
+PUT    /auto-action-rules/{id}                     # update (re-validates expression)
+DELETE /auto-action-rules/{id}                     # delete
 
-POST   /auto-book-rules/validate                # { expression } → { valid, errors[] }
-POST   /auto-book-rules/{id}/what-if/trades     # test against last N PENDING_BOOKING trades
-POST   /auto-book-rules/{id}/what-if/fixml      # { fixml_xml } → match result + parsed context
+POST   /auto-action-rules/validate                 # { expression } → { valid, errors[] }
+POST   /auto-action-rules/{id}/what-if/trades      # test against last N PENDING_BOOKING trades
+POST   /auto-action-rules/{id}/what-if/fixml       # { fixml_xml } → match result + parsed context
 ```
 
 ### What-If Response Shape (trades endpoint)
@@ -116,6 +120,7 @@ POST   /auto-book-rules/{id}/what-if/fixml      # { fixml_xml } → match result
 ```json
 {
   "rule_id": "...",
+  "action": "reject",
   "total_evaluated": 50,
   "matched": 12,
   "results": [
@@ -127,29 +132,32 @@ POST   /auto-book-rules/{id}/what-if/fixml      # { fixml_xml } → match result
 
 ---
 
-## Auto-Book Integration
+## Auto-Action Integration
 
-In `api/services/trade_service.py`, after a trade reaches `PENDING_BOOKING` (both from the consumer path and after re-validation), run the auto-book check:
+In `api/services/trade_service.py`, after a trade reaches `PENDING_BOOKING` (both from the consumer path and after re-validation), run the auto-action check:
 
 ```python
-async def maybe_auto_book(trade: Trade, db: AsyncSession) -> None:
-    """Evaluate active rules in priority order; book on first match."""
+async def maybe_auto_action(trade: Trade, db: AsyncSession) -> None:
+    """Evaluate active rules in priority order; execute action on first match."""
     rules = await db.execute(
-        select(AutoBookRule)
-        .where(AutoBookRule.is_active == True)
-        .order_by(AutoBookRule.priority)
+        select(AutoActionRule)
+        .where(AutoActionRule.is_active == True)
+        .order_by(AutoActionRule.priority)
     )
     context = build_trade_context(trade)
     for rule in rules.scalars():
         try:
             if evaluate_rule(rule.expression, context):
-                await book_trade(trade.id, db)
-                return
+                if rule.action == "book":
+                    await book_trade(trade.id, db)
+                elif rule.action == "reject":
+                    await reject_trade(trade.id, rule.rejection_reason or "Auto-rejected by rule", db)
+                return  # first match wins; no further rules evaluated
         except Exception:
-            continue  # bad rule shouldn't block booking pipeline
+            continue  # bad rule shouldn't block the booking pipeline
 ```
 
-Also call from `consumer/consumer.py` after trade creation.
+Rules are evaluated in ascending `priority` order. **First match wins** — only one action is taken per trade regardless of how many rules match. This applies on both the consumer path (after trade creation) and the API re-validation path.
 
 ---
 
@@ -157,15 +165,16 @@ Also call from `consumer/consumer.py` after trade creation.
 
 | Component | Purpose |
 |---|---|
-| `pages/AutoBookRules.tsx` | List of rules, toggle active/inactive, priority ordering |
-| `pages/AutoBookRuleEditor.tsx` | Rule form with Monaco editor, field reference sidebar, inline Validate button |
+| `pages/AutoActionRules.tsx` | List of rules with action badge (Book / Reject), toggle active/inactive, priority ordering |
+| `pages/AutoActionRuleEditor.tsx` | Rule form with action selector, Monaco editor, field reference sidebar, inline Validate button |
 | `components/WhatIfPanel.tsx` | Two-tab panel: Existing Trades and FIXML Message what-if testing |
 
-### AutoBookRuleEditor
+### AutoActionRuleEditor
 
+- **Action selector**: `SelectInput` with choices `book` and `reject`; when `reject` is selected, a required `rejection_reason` text field appears
 - **Monaco editor** (`@monaco-editor/react`) for the expression field — syntax highlighting, bracket matching, configured for a minimal Python-like language
 - Field reference sidebar showing all available variables with types
-- "Validate" button → hits `POST /auto-book-rules/validate` and shows inline errors
+- "Validate" button → hits `POST /auto-action-rules/validate` and shows inline errors
 
 ### WhatIfPanel Tabs
 
@@ -191,16 +200,16 @@ Validation should trigger on blur, debounced ~500ms, showing inline errors benea
 
 | Action | File |
 |---|---|
-| New migration | `api/alembic/versions/009_create_auto_book_rules.py` |
-| New model | `api/models/auto_book_rule.py` |
-| New schema | `api/schemas/auto_book_rule.py` |
-| New service | `api/services/autobook_service.py` |
-| New router | `api/routers/auto_book_rules.py` |
+| New migration | `api/alembic/versions/009_create_auto_action_rules.py` |
+| New model | `api/models/auto_action_rule.py` |
+| New schema | `api/schemas/auto_action_rule.py` |
+| New service | `api/services/auto_action_service.py` |
+| New router | `api/routers/auto_action_rules.py` |
 | Modify | `api/main.py` — register router |
-| Modify | `api/services/trade_service.py` — call `maybe_auto_book` post-validation |
-| Modify | `consumer/consumer.py` — call auto-book after trade creation |
-| New UI page | `ui/src/pages/AutoBookRules.tsx` |
-| New UI page | `ui/src/pages/AutoBookRuleEditor.tsx` |
+| Modify | `api/services/trade_service.py` — call `maybe_auto_action` post-validation |
+| Modify | `consumer/main.py` — call `maybe_auto_action` after trade creation |
+| New UI page | `ui/src/pages/AutoActionRules.tsx` |
+| New UI page | `ui/src/pages/AutoActionRuleEditor.tsx` |
 | New UI component | `ui/src/components/WhatIfPanel.tsx` |
 | Add dependency | `api/requirements.txt` — add `simpleeval` |
 | Add dependency | `ui/package.json` — add `@monaco-editor/react` |
@@ -213,3 +222,4 @@ Validation should trigger on blur, debounced ~500ms, showing inline errors benea
 - Whitelist `ALLOWED_NAMES` strictly — reject any AST `Name` node not in the allowed set before evaluation
 - The what-if/fixml endpoint receives XML — parse with `defusedxml` (swap out `xml.etree.ElementTree`) to prevent XXE injection
 - Never store or log raw expression evaluation results with user PII — only persist `matched: bool`
+- `rejection_reason` is user-supplied text that is written directly to the trade record; enforce a maximum length (e.g. 500 chars) at the API schema layer to prevent oversized data being stored or surfaced in UI
