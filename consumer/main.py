@@ -71,6 +71,14 @@ def process_message(msg: Message) -> None:
         except ParseError as exc:
             raw_msg.parse_status = "parse_error"
             raw_msg.parse_error_detail = str(exc)
+            # Create a PARSE_ERROR trade so it appears in the dashboard and blotter
+            parse_error_trade = Trade(
+                raw_message_id=raw_msg.id,
+                source="kafka",
+                status="PARSE_ERROR",
+                validation_errors=[str(exc)],
+            )
+            session.add(parse_error_trade)
             session.commit()
             logger.warning("Parse error (offset=%s): %s", msg.offset(), exc)
             return
