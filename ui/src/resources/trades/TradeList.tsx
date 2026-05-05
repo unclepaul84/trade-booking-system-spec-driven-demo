@@ -11,7 +11,10 @@ import {
   TextInput,
   useRefresh,
   useRecordContext,
+  TopToolbar,
+  Button,
 } from 'react-admin';
+import { useNavigate } from 'react-router-dom';
 import { usePolling } from '../../hooks/usePolling';
 
 const STATUS_CHOICES = [
@@ -52,6 +55,20 @@ const StatusBadge: React.FC = () => {
   );
 };
 
+const TradeListActions: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <TopToolbar>
+      <Button
+        label="Simulate FIXML"
+        onClick={() => navigate('/simulate-fixml')}
+      >
+        <span style={{ fontSize: '1rem' }}>📨</span>
+      </Button>
+    </TopToolbar>
+  );
+};
+
 export const TradeList: React.FC = () => {
   const refresh = useRefresh();
   usePolling(refresh, 3000);
@@ -61,6 +78,7 @@ export const TradeList: React.FC = () => {
       perPage={25}
       sort={{ field: 'created_at', order: 'DESC' }}
       filters={<TradeFilter />}
+      actions={<TradeListActions />}
     >
       <Datagrid rowClick="show">
         <TextField source="occ_symbol" label="OCC Symbol" />

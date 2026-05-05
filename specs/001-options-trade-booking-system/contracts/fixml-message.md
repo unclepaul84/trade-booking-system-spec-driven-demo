@@ -10,6 +10,8 @@
 
 ## Expected Message Structure
 
+Trade Capture Reports are **two-sided**: `<RptSide Side="1">` is the buy side and `<RptSide Side="2">` is the sell side. Both sides MUST be present; validation fails if either account is unknown or inactive.
+
 ```xml
 <FIXML xmlns="http://www.fixprotocol.org/FIXML-5-0-SP2">
   <TrdCaptRpt
@@ -31,6 +33,9 @@
       Side="1"
       Acct="ACCT-001"
       ClOrdID="ORD-20260504-001"/>
+    <RptSide
+      Side="2"
+      Acct="ACCT-003"/>
   </TrdCaptRpt>
 </FIXML>
 ```
@@ -54,9 +59,11 @@
 | `StrkPx` | `<Instrmt>` | 202 | strike_price component | Decimal | No |
 | `Mat` | `<Instrmt>` | 541 | expiration_date component | Date | No |
 | `Exch` | `<Instrmt>` | 207 | `exchange_mic` | String (MIC) | Yes |
-| `Side` | `<RptSide>` | 54 | `side` | String (mapped below) | Yes |
-| `Acct` | `<RptSide>` | 1 | `account_ref` | String | Yes |
-| `ClOrdID` | `<RptSide>` | 11 | `cl_ord_id` | String | No |
+| `Side` | `<RptSide>` (Side="1") | 54 | `side` | String (mapped below) | Yes |
+| `Acct` | `<RptSide>` (Side="1") | 1 | `account_ref` | String | Yes |
+| `ClOrdID` | `<RptSide>` (Side="1") | 11 | `cl_ord_id` | String | No |
+| `Side` | `<RptSide>` (Side="2") | 54 | `contra_side` | String (mapped below) | No |
+| `Acct` | `<RptSide>` (Side="2") | 1 | `contra_account_ref` | String | No |
 
 ---
 

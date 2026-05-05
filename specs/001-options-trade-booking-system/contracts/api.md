@@ -4,7 +4,7 @@
 **Date**: 2026-05-04
 **Base URL**: `http://localhost:3001` (dev) — configurable via `API_BASE_URL` env var
 **Response Format**: All endpoints return `application/json`
-**Pagination**: `ra-data-simple-rest` style — query params `_start`, `_end`, `_sort`, `_order`; `X-Total-Count` response header
+**Pagination**: React-Admin v5 `ra-data-simple-rest` style — query params `range=[0,24]` (JSON array, inclusive; offset = range[0], limit = range[1]-range[0]+1), `sort=["field","ASC"]` (JSON array), `filter={...}` (JSON object); `X-Total-Count` response header. Legacy `_start`/`_end`/`_sort`/`_order` flat params are also accepted as a fallback via the shared `parse_list_params` dependency.
 
 ---
 
@@ -237,7 +237,7 @@ List exchanges. Supports filtering by `active`.
 ## Resource: Trades
 
 ### `GET /api/trades`
-**Query params**: `_start`, `_end`, `_sort`, `_order`, `status`, `occ_symbol`, `account_ref`, `source` (kafka|manual), `trade_date_from` (ISO date), `trade_date_to` (ISO date)
+**Query params**: `range`, `sort`, `filter` (RA v5 format); also accepts `_start`, `_end`, `_sort`, `_order` (legacy). Filter keys inside `filter={}`: `status`, `occ_symbol` (ilike), `account_ref` (ilike; matches buy-side `account_ref` OR sell-side `contra_account_ref`), `source` (kafka|manual), `trade_date_from` (ISO date), `trade_date_to` (ISO date)
 
 **Response 200**:
 ```json
@@ -253,6 +253,9 @@ List exchanges. Supports filtering by `active`.
     "occ_symbol": "AAPL  260515C00200000",
     "option_series_id": "uuid",
     "side": "Buy",
+    "contra_side": "Sell",
+    "contra_account_ref": "ACCT-003",
+    "contra_account_id": "uuid",
     "quantity": 10,
     "price": "3.5000",
     "trade_date": "2026-05-04",
@@ -419,11 +422,11 @@ Returns current consumer connectivity status (polled by UI header indicator).
 ```json
 {
   "status": "connected",
-  "last_poll_at": "2026-05-04T14:00:00Z",
-  "last_message_at": "2026-05-04T13:58:00Z"
+  "seconds_since_heartbeat": 1.23
 }
 ```
 `status` values: `connected` | `disconnected` | `reconnecting`
+`seconds_since_heartbeat`: seconds since last consumer heartbeat event; `null` if no heartbeat has ever been received.
 
 ### `GET /api/dashboard`
 Returns aggregate counts and recent activity for the Dashboard page.
@@ -453,27 +456,34 @@ Returns aggregate counts and recent activity for the Dashboard page.
 
 ---
 
+## Resource: Simulate
+
+### `POST /api/simulate/fixml`
+Publish a raw FIXML message directly to the Kafka `trade-inbound` topic for testing and simulation. The Kafka consumer will pick it up and process it as a normal inbound message.
+
+**Request body**:
+```json
+{
+  "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><FIXML xmlns=\"...\">...</FIXML>"
+}
+```
+**Response 202**:
+```json
+{
+  "status": "accepted",
+  "message_id": "4C7BFE30",
+  "topic": "trade-inbound"
+}
+```
+**Response 422**: `{"detail": "xml field must not be empty"}`
+**Response 502**: `{"detail": "Failed to publish to Kafka: <error detail>"}`
+
+---
+
 ## WebSocket Contract
 
-### `WS /ws`
+### ~~`WS /ws`~~ *(Not implemented — replaced by client-side polling)*
 
-Connect to receive real-time push events.
-
-**Client → Server**: No messages required. Connection is kept alive.
-
-**Server → Client** (JSON text frames):
-
-```json
-// New trade arrived from Kafka or manual entry
-{"event_type": "new_trade", "id": "<uuid>", "status": "PENDING_BOOKING"}
-
-// Existing trade updated (book, reject, revalidate, edit)
-{"event_type": "trade_updated", "id": "<uuid>", "status": "BOOKED"}
-
-// New raw Kafka message received (before parsing)
-{"event_type": "new_raw_message", "id": "<uuid>", "parse_status": "ok"}
-```
-
-**Client behavior on receipt**: Fetch fresh data for the specific resource by ID using the REST API; update the relevant list/detail view.
+The implementation uses client-side polling (every 3 seconds via `setInterval`) instead of WebSocket push. All resource lists and the Dashboard fetch from REST endpoints on a timer. There is no WebSocket endpoint in the current implementation.
 
 **Reconnect**: Client MUST implement exponential backoff reconnection (1s, 2s, 4s, max 30s).

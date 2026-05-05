@@ -3,10 +3,6 @@ import {
   Admin,
   Resource,
   CustomRoutes,
-  Layout,
-  Menu,
-  MenuItemLink,
-  useResourceDefinitions,
 } from 'react-admin';
 import { Route } from 'react-router-dom';
 import { dataProvider } from './dataProvider';
@@ -23,29 +19,8 @@ import { NewTrade } from './pages/NewTrade';
 import { Settings } from './pages/Settings';
 import { SimulateFIXML } from './pages/SimulateFIXML';
 
-const CustomMenu: React.FC = () => {
-  const resources = useResourceDefinitions();
-  return (
-    <Menu>
-      <Menu.DashboardItem />
-      {Object.keys(resources).map((name) => (
-        <Menu.ResourceItem key={name} name={name} />
-      ))}
-      <MenuItemLink
-        to="/simulate-fixml"
-        primaryText="Simulate FIXML"
-        leftIcon={<span style={{ fontSize: '1.1rem' }}>📨</span>}
-      />
-    </Menu>
-  );
-};
-
-const CustomLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => (
-  <Layout {...props} menu={CustomMenu} />
-);
-
 const App: React.FC = () => (
-  <Admin dataProvider={dataProvider} dashboard={Dashboard} title="Options Trade Booking" layout={CustomLayout}>
+  <Admin dataProvider={dataProvider} dashboard={Dashboard} title="Options Trade Booking">
     <Resource
       name="exchanges"
       list={ExchangeList}

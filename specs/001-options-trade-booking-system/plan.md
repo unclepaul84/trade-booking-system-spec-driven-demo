@@ -10,7 +10,7 @@ A containerized demo of a US Listed Options trade booking system. Inbound FIXML 
 **Technical approach** (from research.md):
 - Kafka consumer runs as a separate Python process using a confluent-kafka synchronous poll loop
 - FastAPI serves the REST API only; the UI polls REST endpoints every 3 seconds for live updates
-- React-Admin 5 uses `ra-data-simple-rest` adapter; FastAPI returns `X-Total-Count` headers
+- React-Admin 5 uses `ra-data-simple-rest` v5 adapter; **RA v5 sends pagination/sort as JSON arrays** (`range=[0,24]`, `sort=["field","ASC"]`) — a shared `parse_list_params` FastAPI dependency (`api/dependencies.py`) normalises both RA v5 and legacy `_start/_end` formats; FastAPI returns `X-Total-Count` headers
 - Alembic migrations run via a dedicated `migrate` docker-compose service before API/consumer start
 
 ## Technical Context
@@ -100,7 +100,9 @@ api/                          # FastAPI backend service
 │   ├── accounts.py
 │   ├── trades.py
 │   ├── raw_messages.py
+│   ├── simulate.py            # POST /api/simulate/fixml — publish raw XML to Kafka
 │   └── system.py             # /health, /config/kafka, /kafka-status, /dashboard
+├── dependencies.py           # Shared parse_list_params — normalises RA v5 range/sort/filter params
 ├── services/
 │   ├── trade_service.py      # Book, reject, revalidate logic
 │   └── dashboard_service.py
@@ -140,11 +142,14 @@ ui/                           # React-Admin frontend
     ├── pages/
     │   ├── Dashboard.tsx     # Trade counts, Kafka status, activity feed
     │   ├── NewTrade.tsx      # Manual trade entry form
-    │   └── Settings.tsx      # Read-only Kafka configuration display
+    │   ├── Settings.tsx      # Read-only Kafka configuration display
+    │   └── SimulateFIXML.tsx # Textarea + Publish to Kafka form
     └── components/
         ├── KafkaStatusIndicator.tsx
         ├── ValidationErrorsList.tsx
         └── XmlViewer.tsx     # Syntax-highlighted XML display
+
+> **App.tsx layout note**: A custom `CustomMenu` + `CustomLayout` wraps the React-Admin `<Admin>` to add the "Simulate FIXML" sidebar link via `MenuItemLink`. The `layout` prop on `<Admin>` uses the custom layout.
 
 docker-compose.yml
 .env.example

@@ -211,6 +211,20 @@ description: "Task list for US Listed Options Trade Booking System"
 
 ---
 
+## Phase 10: Post-Implementation Fixes & Enhancements
+
+**Purpose**: Bugs fixed and features added after initial Phase 9 completion. All tasks below are completed.
+
+- [X] T064 Create `api/dependencies.py`: `ListParams` dataclass and `parse_list_params` FastAPI dependency that normalises React-Admin v5 `ra-data-simple-rest` query format (`range=[0,24]`, `sort=["field","ASC"]`, `filter={}` JSON arrays) as well as the legacy `_start`/`_end`/`_sort`/`_order` flat params. This fixes pagination, sorting, and filtering broken by the RA v5 format change.
+- [X] T065 Update all 6 list routers (`exchanges.py`, `underlyings.py`, `option_series.py`, `accounts.py`, `trades.py`, `raw_messages.py`) to replace inline `_start`/`_end`/`_sort`/`_order` Query params with `params: ListParams = Depends(parse_list_params)` from `api/dependencies.py`.
+- [X] T066 Fix account filter in `api/routers/trades.py`: update `account_ref` filter to use SQLAlchemy `or_()` so it matches trades where either `account_ref` (buy side) OR `contra_account_ref` (sell side) contains the search value.
+- [X] T067 Create `api/routers/simulate.py`: `POST /api/simulate/fixml` endpoint accepting `{"xml": "..."}` JSON body; publishes the raw XML to the configured Kafka topic using a confluent-kafka `Producer`; returns HTTP 202 with `{status, message_id, topic}`; returns HTTP 502 on Kafka publish failure; registered in `api/main.py`.
+- [X] T068 Create `ui/src/pages/SimulateFIXML.tsx`: monospace textarea pre-filled with a valid sample FIXML Trade Capture Report for today's date; "Publish to Kafka" button POSTs to `POST /api/simulate/fixml`; displays success confirmation (message ID + topic); "Reset to sample" and "View Raw Messages →" utility buttons; route `/simulate-fixml` registered in `ui/src/App.tsx`.
+- [X] T069 Add `CustomMenu` and `CustomLayout` components to `ui/src/App.tsx`: renders all resource menu items plus a `MenuItemLink` to `/simulate-fixml` ("Simulate FIXML" with 📨 icon); `<Admin layout={CustomLayout}>` replaces the default layout.
+- [X] T070 Fix Kafka status `NaN` display: update `api/routers/system.py` `_kafka_connectivity` to return `(status: str, seconds: float | None)` tuple; update `GET /api/kafka-status` to include `seconds_since_heartbeat` field in response; update `ui/src/components/KafkaStatusIndicator.tsx` to use `?? null` guard on `seconds_since_heartbeat` to prevent `Math.round(undefined) = NaN`.
+
+---
+
 ## Dependency Graph
 
 ```

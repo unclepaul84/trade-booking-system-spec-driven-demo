@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-options-trade-booking-system`
 **Created**: 2026-05-04
-**Status**: Draft
+**Status**: Implemented
 **Input**: PRD.md — Simplified demo of a US listed options trade booking system.
 
 ---
@@ -157,7 +157,7 @@ An Operations User or Developer needs to inspect the raw FIXML XML of any inboun
 **Trade Validation**
 
 - **FR-010**: The system MUST validate that the option symbol exists in the option series reference data and is active.
-- **FR-011**: The system MUST validate that the account referenced in the trade exists in the accounts list and is active.
+- **FR-011**: The system MUST validate that both the buy-side account (`RptSide Side="1"`) and the sell-side account (`RptSide Side="2"`) referenced in the trade exist in the accounts list and are active.
 - **FR-012**: The system MUST validate that the execution venue (exchange MIC) exists in the exchanges reference data.
 - **FR-013**: The system MUST validate that side is one of the accepted values (Buy, Sell, Buy to Open, Buy to Close, Sell to Open, Sell to Close).
 - **FR-014**: The system MUST validate that quantity is a positive integer greater than zero.
@@ -182,7 +182,7 @@ An Operations User or Developer needs to inspect the raw FIXML XML of any inboun
 **Trade Blotter**
 
 - **FR-040**: The blotter MUST display all trades (Kafka and manual) in a paginated, sortable grid.
-- **FR-041**: Users MUST be able to filter trades by status, symbol, account, date range, and source.
+- **FR-041**: Users MUST be able to filter trades by status, symbol, account, date range, and source. The account filter MUST match trades where either the buy-side `account_ref` OR the sell-side `contra_account_ref` contains the search value.
 - **FR-042**: Users MUST be able to view full trade detail including all fields and validation errors.
 - **FR-043**: Users MUST be able to edit any field of any trade regardless of its current status (including BOOKED and REJECTED). After editing, the user must trigger re-validation; if validation passes, status resets to `PENDING_BOOKING`.
 - **FR-044**: Users MUST be able to re-run validation on an edited trade via an explicit "Re-validate" action.
@@ -211,6 +211,17 @@ An Operations User or Developer needs to inspect the raw FIXML XML of any inboun
 - **FR-081**: The Dashboard MUST display trade counts grouped by status (PENDING_BOOKING, BOOKED, REJECTED, VALIDATION_FAILED, PARSE_ERROR, DUPLICATE).
 - **FR-082**: The Dashboard MUST display the current Kafka consumer connectivity status (Connected / Disconnected / Reconnecting).
 - **FR-083**: The Dashboard MUST display a recent activity feed showing the last 10 trade status change events (trade ID, status, timestamp).
+
+**FIXML Simulation**
+
+- **FR-090**: The system MUST provide a REST endpoint (`POST /api/simulate/fixml`) that accepts a raw XML string and publishes it to the configured Kafka topic, returning HTTP 202 with a message ID on success.
+- **FR-091**: The UI MUST provide a "Simulate FIXML" page accessible from the sidebar navigation with a monospace textarea pre-filled with a valid sample FIXML Trade Capture Report.
+- **FR-092**: The Simulate FIXML page MUST have a "Reset to sample" button that restores the pre-filled sample and a "View Raw Messages →" link for quick navigation to verify the published message was consumed.
+
+**Two-sided FIXML Trades**
+
+- **FR-093**: The FIXML parser MUST extract both sides of a Trade Capture Report: `<RptSide Side="1">` (buy side: `account_ref`, `side`) and `<RptSide Side="2">` (sell side: `contra_account_ref`, `contra_side`).
+- **FR-094**: Both the buy-side and sell-side accounts MUST be validated against the accounts list during trade validation.
 
 **System & Configuration**
 
@@ -244,6 +255,27 @@ An Operations User or Developer needs to inspect the raw FIXML XML of any inboun
 - **SC-008**: Disconnecting the Kafka broker causes the header status indicator to show "Disconnected" within 15 seconds; reconnecting causes it to return to "Connected" within 15 seconds.
 - **SC-009**: The raw FIXML XML of any inbound message is viewable (with syntax highlighting) within 2 clicks from the Raw Messages page.
 - **SC-010**: The Dashboard correctly shows the count of trades in each status group; counts update within 5 seconds of a new trade being processed.
+
+---
+
+## Assumptions
+
+---
+
+### User Story 7 — FIXML Simulation (Priority: P7)
+
+A Developer or Operations User needs to submit a raw FIXML message directly from the web UI to the Kafka topic — without needing command-line access — to simulate an inbound trade capture report during development and testing.
+
+**Why this priority**: A developer convenience and testing tool. The system functions fully without it (the seed script and CLI producer are alternatives). Added post-implementation as an observable improvement over the CLI-only workflow.
+
+**Independent Test**: With the system running, open the "Simulate FIXML" page, modify the pre-loaded sample message (e.g., change the quantity), click "Publish to Kafka", then navigate to Raw Messages — the new message appears with the correct timestamp and processes into a trade record within 5 seconds.
+
+**Acceptance Scenarios**:
+
+1. **Given** the "Simulate FIXML" page, **When** a user edits the textarea containing valid FIXML and clicks "Publish to Kafka", **Then** the message is published to the `trade-inbound` topic and a success confirmation (message ID and topic name) is displayed.
+2. **Given** the "Simulate FIXML" page, **When** a user submits an empty textarea, **Then** the submit button is disabled and no request is sent.
+3. **Given** a published FIXML message, **When** the consumer processes it, **Then** a new raw message record and trade record appear in the respective pages within 5 seconds.
+4. **Given** the "Simulate FIXML" page, **When** the user clicks "Reset to sample", **Then** the textarea reverts to the pre-loaded valid sample FIXML.
 
 ---
 
