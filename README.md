@@ -17,7 +17,7 @@ graph LR
     RULES --> DB
     API["FastAPI"] <--> DB
     API --> RULES
-    UI["React-Admin UI"] <-->|REST + WebSocket| API
+    UI["React-Admin UI"] <-->|REST| API
 ```
 
 ## Tech Stack
